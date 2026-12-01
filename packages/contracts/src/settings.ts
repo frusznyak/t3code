@@ -575,6 +575,8 @@ export const ClientSettingsSchema = Schema.Struct({
   threadDetailsOrder: Schema.Array(Schema.String).pipe(
     Schema.withDecodingDefault(Effect.succeed([])),
   ),
+  // Whether the thread details card is open in threads where the user has not opened or closed it.
+  threadDetailsOpenByDefault: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   // Sidebar thread row item ids per line ("top", "title", "bottom", "hidden"). Ids missing from
   // every line use the client's default line, so new items appear and unknown ids survive a downgrade.
   sidebarRowLayout: Schema.Record(Schema.String, Schema.Array(Schema.String)).pipe(
@@ -2229,6 +2231,7 @@ export const ClientSettingsPatch = Schema.Struct({
   threadDetailsUsageEnabled: Schema.optionalKey(Schema.Boolean),
   threadDetailsItems: Schema.optionalKey(Schema.Record(Schema.String, Schema.Boolean)),
   threadDetailsOrder: Schema.optionalKey(Schema.Array(Schema.String)),
+  threadDetailsOpenByDefault: Schema.optionalKey(Schema.Boolean),
   sidebarRowLayout: Schema.optionalKey(Schema.Record(Schema.String, Schema.Array(Schema.String))),
   sidebarWorkingShelfEnabled: Schema.optionalKey(Schema.Boolean),
   sidebarProjectGroupingMode: Schema.optionalKey(SidebarProjectGroupingMode),

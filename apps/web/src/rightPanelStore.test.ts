@@ -12,6 +12,7 @@ import {
   pullRequestSurfaceId,
   selectActiveRightPanel,
   selectActiveRightPanelSurface,
+  selectThreadPanelOpen,
   selectThreadPanelVisibility,
   selectThreadRightPanelState,
   useRightPanelStore,
@@ -820,14 +821,41 @@ describe("rightPanelStore", () => {
         threadPanelVisibilityByThreadKey: {
           "env-1:thread-A": { inlineOpen: false, popoverOpen: true },
           "env-1:thread-B": { inlineOpen: true, popoverOpen: true },
+          "env-1:thread-C": { popoverOpen: true },
         },
       }),
     ).toEqual({
       byThreadKey: {},
       threadPanelVisibilityByThreadKey: {
         "env-1:thread-A": { inlineOpen: false, popoverOpen: false },
+        "env-1:thread-B": { inlineOpen: true, popoverOpen: false },
       },
     });
+  });
+
+  it("follows the thread details default until the thread has its own choice", async () => {
+    const refC = scopeThreadRef("env-1" as EnvironmentId, ThreadId.make("thread-C"));
+    const inlineOpen = (ref: typeof refA, openByDefault: boolean) =>
+      selectThreadPanelOpen(
+        useRightPanelStore.getState().threadPanelVisibilityByThreadKey,
+        ref,
+        "inline",
+        openByDefault,
+      );
+
+    useRightPanelStore.getState().toggleThreadPanel(refA, "inline", false);
+    useRightPanelStore.getState().toggleThreadPanel(refB, "inline", true);
+    useRightPanelStore.getState().setThreadPanelOpen(refC, "popover", true);
+    await reloadRightPanelStore();
+
+    for (const openByDefault of [true, false]) {
+      expect(inlineOpen(refA, openByDefault)).toBe(true);
+      expect(inlineOpen(refB, openByDefault)).toBe(false);
+      expect(inlineOpen(refC, openByDefault)).toBe(openByDefault);
+    }
+
+    useRightPanelStore.getState().toggleThreadPanel(refA, "inline", false);
+    expect(inlineOpen(refA, true)).toBe(false);
   });
 
   it("closes the popover atomically when the real right panel opens", () => {
@@ -839,7 +867,7 @@ describe("rightPanelStore", () => {
         useRightPanelStore.getState().threadPanelVisibilityByThreadKey,
         refA,
       ),
-    ).toEqual({ inlineOpen: true, popoverOpen: false });
+    ).toEqual({ popoverOpen: false });
   });
 
   it("keeps an open popover visible by promoting it to inline when the real panel closes", () => {
